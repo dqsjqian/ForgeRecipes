@@ -12,6 +12,10 @@ if(NOT "@ARIA_OPENSSL_INSTALL_PREFIX@" STREQUAL "")
     set(_install "@ARIA_OPENSSL_INSTALL_PREFIX@")
 endif()
 file(MAKE_DIRECTORY "${_build}")
+# OpenSSL 4.1.0 writes apps/include/configuration.h even with no-apps, but an
+# out-of-source no-apps tree never creates that directory (fixed upstream after
+# 4.1.0). An empty directory is harmless for every other release.
+file(MAKE_DIRECTORY "${_build}/apps/include")
 if(CMAKE_HOST_WIN32)
     set(ENV{PATH} "@_OPENSSL_COMPILER_DIR@;@_OPENSSL_NASM_DIR@;$ENV{PATH}")
 else()

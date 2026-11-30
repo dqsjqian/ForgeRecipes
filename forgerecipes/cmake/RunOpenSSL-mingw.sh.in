@@ -16,6 +16,8 @@ perl="$(cygpath -u '@ARIA_OPENSSL_PERL@')"
 make="$(cygpath -u '@ARIA_OPENSSL_MAKE@')"
 export PATH="$compiler_dir:$(dirname "$perl"):$PATH"
 mkdir -p "$root_dir/build/$configuration"
+# OpenSSL 4.1.0 writes apps/include/configuration.h even with no-apps; see RunOpenSSL.cmake.in.
+mkdir -p "$root_dir/build/$configuration/apps/include"
 cd "$root_dir/build/$configuration"
 case "$step" in
   configure) exec "$perl" "$source_dir/Configure" "$@" "--prefix=$install_dir" --libdir=lib ;;
