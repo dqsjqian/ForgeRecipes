@@ -117,7 +117,8 @@ class RecipeTests(unittest.TestCase):
             self.assertEqual((prefix / "share/licenses/sqlite3/PUBLIC-DOMAIN.txt").read_text(), dedication)
 
     def test_zlib_static_names_preserve_exports_findzlib_and_local_changes(self):
-        for original, compatible in (("zs.lib", "zlibstatic.lib"), ("libzs.a", "libz.a")):
+        for original, compatible in (("zs.lib", "zlibstatic.lib"), ("libzs.lib", "zlibstatic.lib"),
+                                     ("libzs.a", "libz.a")):
             with self.subTest(original=original), tempfile.TemporaryDirectory() as temporary:
                 prefix = Path(temporary)
                 (prefix / "lib").mkdir()
@@ -125,7 +126,7 @@ class RecipeTests(unittest.TestCase):
                 hooks.normalize_zlib_static(prefix)
                 self.assertEqual((prefix / "lib" / compatible).read_bytes(), b"compiled static library")
                 self.assertTrue(deps.artifact_present(prefix, "lib/libz.a"))
-                if original == "zs.lib":
+                if original.endswith(".lib"):
                     self.assertEqual((prefix / "lib/z.lib").read_bytes(), b"compiled static library")
                 if shutil.which("cmake"):
                     (prefix / "include").mkdir()
@@ -149,8 +150,10 @@ class RecipeTests(unittest.TestCase):
 
 
     def test_zlib_debug_archive_names_supply_the_same_compatibility_names(self):
-        # zlib forces CMAKE_DEBUG_POSTFIX "d" on Windows: zsd.lib / libzsd.a.
+        # zlib forces CMAKE_DEBUG_POSTFIX "d" on Windows: zsd.lib (1.3.2) /
+        # libzsd.lib (1.4 MSVC) / libzsd.a (MinGW).
         for original, compatible in (("zsd.lib", "z.lib"), ("zsd.lib", "zlibstatic.lib"),
+                                     ("libzsd.lib", "z.lib"), ("libzsd.lib", "zlibstatic.lib"),
                                      ("libzsd.a", "libz.a")):
             with self.subTest(original=original), tempfile.TemporaryDirectory() as temporary:
                 prefix = Path(temporary)
@@ -160,14 +163,16 @@ class RecipeTests(unittest.TestCase):
                 self.assertEqual((prefix / "lib" / compatible).read_bytes(), b"debug static library")
 
     def test_zlib_release_and_debug_archives_never_share_a_prefix(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            prefix = Path(temporary)
-            (prefix / "lib").mkdir()
-            (prefix / "lib/libzs.a").write_bytes(b"release")
-            (prefix / "lib/libzsd.a").write_bytes(b"debug")
-            with self.assertRaisesRegex(ValueError, "share one prefix"):
-                hooks.normalize_zlib_static(prefix)
-            self.assertFalse((prefix / "lib/libz.a").exists())
+        for release, debug, compatible in (("libzs.a", "libzsd.a", "libz.a"),
+                                           ("libzs.lib", "libzsd.lib", "z.lib")):
+            with self.subTest(release=release), tempfile.TemporaryDirectory() as temporary:
+                prefix = Path(temporary)
+                (prefix / "lib").mkdir()
+                (prefix / "lib" / release).write_bytes(b"release")
+                (prefix / "lib" / debug).write_bytes(b"debug")
+                with self.assertRaisesRegex(ValueError, "share one prefix"):
+                    hooks.normalize_zlib_static(prefix)
+                self.assertFalse((prefix / "lib" / compatible).exists())
 
 
 class ProviderContext:

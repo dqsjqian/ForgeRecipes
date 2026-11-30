@@ -14,8 +14,10 @@ find_package(Threads REQUIRED)
 
 function(_aria_openssl_system_libraries)
     if(WIN32)
+        # OpenSSL 4.1 seeds its DRBG with BCryptGenRandom; MinGW has no
+        # #pragma comment(lib) to pull bcrypt in the way MSVC does.
         set_property(TARGET OpenSSL::Crypto APPEND PROPERTY
-            INTERFACE_LINK_LIBRARIES ws2_32 gdi32 advapi32 crypt32 user32)
+            INTERFACE_LINK_LIBRARIES ws2_32 gdi32 advapi32 crypt32 user32 bcrypt)
     else()
         set_property(TARGET OpenSSL::Crypto APPEND PROPERTY
             INTERFACE_LINK_LIBRARIES Threads::Threads ${CMAKE_DL_LIBS})

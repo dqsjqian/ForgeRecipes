@@ -9,18 +9,21 @@ from forgedeps import Dependency
 def normalize_zlib_static(prefix: Path) -> None:
     """Keep zlib's exports intact and supply names understood by FindZLIB.
 
-    zlib 1.3.2 names Windows static libraries zs.lib/libzs.a. Older CMake
-    FindZLIB modules do not search these names, so retain the original export
-    location and add a byte-identical static-library compatibility name.
+    zlib 1.3.2 names Windows static libraries zs.lib/libzs.a; zlib 1.4 renames
+    the MSVC archive to libzs.lib. Older CMake FindZLIB modules do not search
+    these names, so retain the original export location and add a
+    byte-identical static-library compatibility name.
     """
     # zlib sets CMAKE_DEBUG_POSTFIX "d" unconditionally on Windows, so a Debug
-    # build installs zsd.lib/libzsd.a. Each artifact prefix holds one
+    # build installs zsd.lib/libzsd.lib/libzsd.a. Each artifact prefix holds one
     # configuration, so either spelling supplies the same compatibility names.
     pairs = []
     for stem in ('zs', 'zsd'):
-        pairs += [(stem + '.lib', 'zlibstatic.lib'), (stem + '.lib', 'z.lib'), ('lib' + stem + '.a', 'libz.a')]
+        for msvc in (stem + '.lib', 'lib' + stem + '.lib'):
+            pairs += [(msvc, 'zlibstatic.lib'), (msvc, 'z.lib')]
+        pairs.append(('lib' + stem + '.a', 'libz.a'))
     present = {name for name, _ in pairs if (prefix / 'lib' / name).is_file()}
-    if {'zs.lib', 'zsd.lib'} <= present or {'libzs.a', 'libzsd.a'} <= present:
+    if present & {'zs.lib', 'libzs.lib', 'libzs.a'} and present & {'zsd.lib', 'libzsd.lib', 'libzsd.a'}:
         raise ValueError(f'Release and Debug zlib archives share one prefix: {prefix}')
     for original, compatible in pairs:
         source, target = prefix / 'lib' / original, prefix / 'lib' / compatible
