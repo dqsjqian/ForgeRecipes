@@ -35,9 +35,9 @@ def protocol_licenses(prefix: Path, source: Path, dep: Dependency) -> list[str]:
 
 RECIPES: tuple[Dependency, ...] = (
     Dependency(
-        name="nghttp2", version="1.70.0-mira.1",
-        url="https://github.com/dqsjqian/nghttp2/releases/download/v1.70.0-mira.1/nghttp2-1.70.0-mira.1.tar.xz",
-        sha256="311eb7c6deddfafb3927b1d9cf6f26ca0c9a4450039c47d564f6d0ad42d48db8",
+        name="nghttp2", version="1.71.0-mira.1",
+        url="https://github.com/dqsjqian/nghttp2/releases/download/v1.71.0-mira.1/nghttp2-1.71.0-mira.1.tar.xz",
+        sha256="35e1a6e6f8e7fabf556261bcbc09465d0932551e36c1fcb76ac9b7fb8358ea0c",
         license="MIT", license_files=("COPYING",), root="", kind="cmake",
         options=(
             "-DBUILD_SHARED_LIBS=OFF", "-DBUILD_STATIC_LIBS=ON",
@@ -47,9 +47,9 @@ RECIPES: tuple[Dependency, ...] = (
         artifacts=("lib/libnghttp2.a", "include/nghttp2/nghttp2.h"),
     ),
     Dependency(
-        name="nghttp3", version="1.18.0-mira.1",
-        url="https://github.com/dqsjqian/nghttp3/releases/download/v1.18.0-mira.1/nghttp3-1.18.0-mira.1.tar.xz",
-        sha256="178f27b9da86e7cd609f56b752e8442baeb3c10fbbb3a51c32b3be31ffba7c87",
+        name="nghttp3", version="1.19.0-mira.1",
+        url="https://github.com/dqsjqian/nghttp3/releases/download/v1.19.0-mira.1/nghttp3-1.19.0-mira.1.tar.xz",
+        sha256="3ca6acadb0210fd02653aea6187defbe600a359aa9dda57cef88a4c84901642b",
         license="MIT", license_files=("COPYING",), root="", kind="cmake",
         options=(
             "-DENABLE_SHARED_LIB=OFF", "-DENABLE_STATIC_LIB=ON",
@@ -58,9 +58,9 @@ RECIPES: tuple[Dependency, ...] = (
         artifacts=("lib/libnghttp3.a", "include/nghttp3/nghttp3.h"),
     ),
     Dependency(
-        name="ngtcp2", version="1.22.1",
-        url="https://github.com/ngtcp2/ngtcp2/releases/download/v1.22.1/ngtcp2-1.22.1.tar.xz",
-        sha256="dfd2c68bd64b89847c611425b9487105c46e8447b5c21e6aeb00642c8fbe2ca8",
+        name="ngtcp2", version="1.26.0",
+        url="https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.xz",
+        sha256="7804aa0fa1c39942ba322a90805824c37231f7675b08d0c3cc4332858a7b085e",
         license="MIT", license_files=("COPYING",), root="", kind="cmake",
         options=(
             "-DENABLE_SHARED_LIB=OFF", "-DENABLE_STATIC_LIB=ON",
