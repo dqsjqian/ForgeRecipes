@@ -26,7 +26,10 @@ jobs:
       - name: Check installed package assets
         shell: python
         run: |
-          from forgerecipes import recipe_input_files, cmake_dir
+          from importlib.metadata import version
+          from forgerecipes import __version__, recipe_input_files, cmake_dir
+          assert __version__ == version('forgerecipes') == '0.1.12'
+          assert version('forgedeps') == '0.4.14'
           for name in ('quickjs', 'ngtcp2', 'openssl'):
               assert all(path.is_file() for path in recipe_input_files(name).values())
           assert (cmake_dir() / 'RunOpenSSL-mingw.sh.in').is_file()

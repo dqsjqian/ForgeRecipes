@@ -3,7 +3,7 @@
 The package contains build descriptions and license material, not vendor source.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.12"
 
 from .inputs import recipe_input_files
 from .sdk import make_aria_recipe, make_mira_recipe, make_sdk_config, make_curl_recipe

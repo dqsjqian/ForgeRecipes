@@ -1,9 +1,14 @@
-# ForgeRecipes
+<h1 align="center"><img src="images/readme-hero.svg" width="100%" alt="ForgeRecipes · Recipes, not binaries."></h1>
 
-Development candidate for ForgeDeps 0.4. The package supplies reusable library
-build recipes; ForgeDeps supplies source acquisition, content identities,
-artifact storage, locking and environment receipts. No third-party source
-archives or installed libraries are bundled.
+<p align="center"><strong>Select build recipes for ForgeDeps while keeping versions and feature choices in your project.</strong><br>把库的构建步骤交给配方，把版本和功能开关留给应用。</p>
+
+[Catalog](#guide-catalog)　·　[Configure](#guide-configure)　·　[Aria SDK](#guide-aria-sdk)　·　[Tests](#guide-tests)
+
+Build recipes only · No bundled source archives or binaries
+
+<a id="guide-catalog"></a>
+
+## Recipe catalog
 
 The catalog contains zlib, OpenSSL, curl, JSON, SQLite, Gumbo, QuickJS,
 sqlite_modern_cpp, doctest, Aria, Mira, nghttp2, nghttp3 and ngtcp2. Applications
@@ -13,15 +18,23 @@ keep their version locks and feature-selection policy in their own repositories.
 maintained SQLiteCpp project and built with its own CMake project and
 `BUILD_TESTING` off, so no patch or generated build file is needed.
 
-```python
-from forgerecipes import get_recipe, recipe_input_files, make_sdk_config
-from forgerecipes.configuration import make_config
+<a id="guide-configure"></a>
 
-json_recipe = get_recipe("json")
-config = make_config(("nghttp2", "nghttp3", "ngtcp2"))
-# The ngtcp2 graph includes the same locked OpenSSL artifact used by consumers.
-sdk = make_sdk_config(http=True, tls=True, shared=False)
+## Configure a recipe graph
+
+```python
+from forgerecipes import make_sdk_config
+
+CONFIG = make_sdk_config(http=True, tls=True, shared=False)
+for recipe in CONFIG.recipes:
+    print(recipe.name, "requires", ", ".join(recipe.requires) or "no other packages")
 ```
+
+Run this with Python 3.14+ after the [local installation](#guide-tests).
+Expect `json`, `openssl`, `mira` and `aria`, in dependency order. For a core-only
+SDK use `make_sdk_config(shared=False)`. Select features through named arguments,
+not duplicate `-DARIA_BUILD_...` definitions in `aria_options`. In CMake use
+`HTTP ON TLS ON` together; a misspelled boolean is an error.
 
 `make_config(names)` assembles the requested recipe graph and its public
 ForgeDeps callbacks. `make_aria_recipe`, `make_mira_recipe`, and
@@ -38,6 +51,10 @@ and command-construction tests alone do not establish a new platform result.
 OpenSSL, curl and ngtcp2 discover linked libraries through their recorded
 artifact dependencies. Recipe builders never silently switch Clang to GCC.
 
+<a id="guide-aria-sdk"></a>
+
+## Installed Aria SDK
+
 `cmake_dir()/AriaSdk.cmake` exposes `forgerecipes_sdk(FILE lock ...)` for installed
 Aria SDK consumers. Feature values and editable source overrides are explicit.
 The optional `aria::i18n` and `aria::app` components are selected with Python
@@ -51,6 +68,10 @@ the build fingerprint. JSON is header-only. Compiled recipes retain target and
 configuration identities. Moving the Python package does not change a recipe's
 content identity.
 
+<a id="guide-tests"></a>
+
+## Local verification
+
 For local development, with the matching candidate checkout:
 
 ```sh
@@ -59,4 +80,4 @@ python -m unittest discover -s tests -v
 ```
 
 See [NOTICE.md](NOTICE.md) for extraction provenance and retained license texts.
-Release tags and published installation instructions will follow acceptance.
+[Releases](https://github.com/dqsjqian/ForgeRecipes/releases) · [ForgeDeps](https://github.com/dqsjqian/ForgeDeps)

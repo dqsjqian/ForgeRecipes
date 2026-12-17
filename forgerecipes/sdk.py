@@ -58,8 +58,15 @@ def make_sdk_config(*, aria_options=(), extra_packages=(), **features):
     from .openssl import build_openssl
     from .resolve import resolve_recipe
     selected = make_aria_recipe(**features)
-    if any(not item.startswith("-D") for item in aria_options):
-        raise ValueError("aria_options must contain CMake definitions")
+    aria_options = tuple(aria_options)
+    managed = {item[2:].partition('=')[0] for item in selected.options}
+    managed.update(('ARIA_BUILD_I18N', 'ARIA_BUILD_APP'))
+    for item in aria_options:
+        if not isinstance(item, str) or not item.startswith('-D') or '=' not in item:
+            raise ValueError('aria_options must contain -DNAME[:TYPE]=VALUE definitions')
+        key = item[2:].partition('=')[0].partition(':')[0].strip()
+        if not key or key in managed:
+            raise ValueError(f'Invalid or recipe-managed definition in aria_options: {key!r}')
     selected = replace(selected, options=(*selected.options, *aria_options))
     recipes = {"aria": selected, "mira": make_mira_recipe(tls=features.get("tls", False))}
     result, seen = [], set()

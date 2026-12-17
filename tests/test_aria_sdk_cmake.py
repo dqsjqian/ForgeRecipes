@@ -27,7 +27,7 @@ endfunction()
 
 @unittest.skipUnless(shutil.which("cmake"), "cmake is required")
 class AriaSdkArgumentTests(unittest.TestCase):
-    def run_sdk(self, arguments):
+    def run_sdk(self, arguments, *, environment_python=False):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
         (root / "stub").mkdir()
@@ -38,15 +38,28 @@ class AriaSdkArgumentTests(unittest.TestCase):
         (package / "__main__.py").write_text(
             f"print({(root / 'stub').as_posix()!r})\n", encoding="utf-8")
         driver = root / "driver.cmake"
+        selector = ('set(Python3_EXECUTABLE "missing-python")\n' if environment_python else
+                    f'set(ForgeDeps_PYTHON_EXECUTABLE [=[{sys.executable}]=])\n')
         driver.write_text(
-            f'set(ForgeDeps_PYTHON_EXECUTABLE [=[{sys.executable}]=])\n'
+            selector +
             f'include("{SDK.as_posix()}")\n'
             f'forgerecipes_sdk(FILE deps.json HTTP ON TLS OFF QT OFF JNI OFF APPKIT OFF UIKIT OFF '
             f'SHARED OFF {arguments})\n',
             encoding="utf-8")
         env = dict(os.environ, PYTHONPATH=str(root / "python"))
+        if environment_python:
+            env['FORGEDEPS_PYTHON_EXECUTABLE'] = sys.executable
         return subprocess.run(["cmake", "-P", str(driver)], cwd=root, env=env,
                               capture_output=True, text=True)
+
+    def test_environment_python_wins_over_unrelated_python_discovery(self):
+        result = self.run_sdk('', environment_python=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_invalid_feature_value_is_not_silently_enabled(self):
+        result = self.run_sdk('APP OF')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('APP', result.stderr)
 
     def test_no_source_override_omits_the_keyword(self):
         result = self.run_sdk("")

@@ -20,6 +20,17 @@ class RecipeTests(unittest.TestCase):
             self.assertEqual(set(dependency.builder_inputs), set(recipe_input_files(dependency.name).values()))
             self.assertTrue(all(path.is_file() for path in dependency.builder_inputs))
 
+    def test_sdk_options_cannot_override_feature_selection(self):
+        for option in ('-DARIA_BUILD_HTTP=ON', '-DARIA_HTTP_ENABLE_TLS:BOOL=ON',
+                       '-DARIA_BUILD_QT6:BOOL=ON', '-DARIA_BUILD_APP=ON', '-D', '-D=bad'):
+            with self.subTest(option=option), self.assertRaisesRegex(ValueError, 'aria_options'):
+                make_sdk_config(aria_options=[option])
+
+    def test_sdk_preserves_single_pass_definitions(self):
+        flags = ['-DQt6_DIR:PATH=/sdk/Qt 6', '-DARIA_SDK_QT_IDENTITY=content']
+        recipe = make_sdk_config(qt=True, aria_options=iter(flags)).recipes[0]
+        self.assertEqual(recipe.options[-2:], tuple(flags))
+
     def test_sdk_graph_has_only_selected_dependencies(self):
         self.assertEqual([d.name for d in make_sdk_config(shared=False).recipes], ['aria'])
         selected = {d.name: d for d in make_sdk_config(http=True, tls=True, qt=True, shared=False).recipes}
