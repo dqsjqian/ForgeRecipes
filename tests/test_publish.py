@@ -32,6 +32,14 @@ class PublishTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "--qt"):
             publish.package_config("aria", "linux")
 
+    def test_qt_is_found_in_a_multiarch_prefix(self):
+        qt = self.root / "usr/lib/x86_64-linux-gnu/cmake/Qt6"
+        qt.mkdir(parents=True)
+        (qt / "Qt6ConfigVersion.cmake").write_text('set(PACKAGE_VERSION "6.8.2")\n')
+        self.assertIn("-DARIA_SDK_QT_VERSION=6.8.2", publish._qt_options(self.root / "usr"))
+        with self.assertRaisesRegex(ValueError, "No Qt 6"):
+            publish._qt_options(qt)
+
     def test_minimum_systems_are_explicit(self):
         for target in ("macos", "ios", "iossimulator"):
             self.assertTrue(any("DEPLOYMENT_TARGET=" in option for option in publish.TARGETS[target]), target)

@@ -47,12 +47,14 @@ LIBRARIES = {
 
 
 def _qt_options(prefix: Path):
-    directory = Path(prefix).resolve(strict=True) / "lib/cmake/Qt6"
-    for name in ("Qt6ConfigVersionImpl.cmake", "Qt6ConfigVersion.cmake"):
-        if (directory / name).is_file():
-            found = re.search(r'set\(PACKAGE_VERSION "([0-9.]+)"\)', (directory / name).read_text(encoding="utf-8"))
-            if found:
-                return (f"-DQt6_DIR={directory.as_posix()}", f"-DARIA_SDK_QT_VERSION={found[1]}")
+    root = Path(prefix).resolve(strict=True)
+    # Debian and Ubuntu install below lib/<architecture>.
+    for directory in (root / "lib/cmake/Qt6", *sorted(root.glob("lib/*/cmake/Qt6"))):
+        for name in ("Qt6ConfigVersionImpl.cmake", "Qt6ConfigVersion.cmake"):
+            if (directory / name).is_file():
+                found = re.search(r'set\(PACKAGE_VERSION "([0-9.]+)"\)', (directory / name).read_text(encoding="utf-8"))
+                if found:
+                    return (f"-DQt6_DIR={directory.as_posix()}", f"-DARIA_SDK_QT_VERSION={found[1]}")
     raise ValueError(f"No Qt 6 CMake package below {prefix}")
 
 
