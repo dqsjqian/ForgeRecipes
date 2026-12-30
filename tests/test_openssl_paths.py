@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import tempfile
@@ -57,6 +58,26 @@ class OpenSSLRunScriptPathTests(unittest.TestCase):
                 self.assertIn(f'"--openssldir={directory}"', script)
                 self.assertIn(f'"OPENSSLDIR={directory}" "MODULESDIR={modules}"', script)
         self.assertIn("no-autoload-config", openssl.CONFIGURE_OPTIONS)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in Perl is a shell script")
+    def test_perl_without_the_modules_configure_needs_is_skipped(self):
+        recipe = (TEMPLATE.parent / "BuildOpenSSL.cmake").read_text(encoding="utf-8")
+        block = recipe[recipe.index("    function(_aria_openssl_perl_is_complete"):recipe.index("    if(MSVC)\n        find_program(ARIA_OPENSSL_MAKE")]
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        for name, status in (("minimal", 2), ("complete", 0)):
+            (root / name).mkdir()
+            (root / name / "perl").write_text(f"#!/bin/sh\nexit {status}\n", encoding="utf-8")
+            (root / name / "perl").chmod(0o755)
+        driver = root / "driver.cmake"
+        driver.write_text(f"cmake_minimum_required(VERSION 3.20)\n{block}\nmessage(STATUS \"${{ARIA_OPENSSL_PERL}}\")\n",
+                          encoding="utf-8")
+        def find(*directories):
+            path = os.pathsep.join(str(root / item) for item in directories)
+            return subprocess.run([shutil.which("cmake"), "-DCMAKE_SYSTEM_PATH=", "-P", str(driver)], text=True,
+                                  capture_output=True, env={"PATH": path})
+        self.assertEqual(find("minimal", "complete").stdout.strip(), f"-- {root / 'complete/perl'}")
+        self.assertIn("IPC::Cmd", find("minimal").stderr)
 
     def test_recipe_normalises_caller_paths_before_rendering(self):
         text = (TEMPLATE.parent / "BuildOpenSSL.cmake").read_text(encoding="utf-8")

@@ -223,7 +223,21 @@ if(CMAKE_HOST_WIN32 AND MINGW)
     find_program(ARIA_OPENSSL_MAKE NAMES make HINTS "${_msys_bin}" REQUIRED NO_DEFAULT_PATH)
     set(_OPENSSL_BASH "${ARIA_OPENSSL_BASH}")
 else()
-    find_program(ARIA_OPENSSL_PERL NAMES perl REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+    # Git for Windows puts a minimal Perl first on PATH in its shell; skip any
+    # Perl without the core modules which Configure loads.
+    function(_aria_openssl_perl_is_complete result candidate)
+        execute_process(COMMAND "${candidate}" -MIPC::Cmd -e 1
+            RESULT_VARIABLE _status OUTPUT_QUIET ERROR_QUIET)
+        if(NOT _status EQUAL 0)
+            set(${result} FALSE PARENT_SCOPE)
+        endif()
+    endfunction()
+    find_program(ARIA_OPENSSL_PERL NAMES perl VALIDATOR _aria_openssl_perl_is_complete
+        NO_CMAKE_FIND_ROOT_PATH)
+    if(NOT ARIA_OPENSSL_PERL)
+        message(FATAL_ERROR "Building OpenSSL needs Perl with its core modules (IPC::Cmd), "
+            "for example Strawberry Perl on Windows")
+    endif()
     if(MSVC)
         find_program(ARIA_OPENSSL_MAKE NAMES nmake REQUIRED NO_CMAKE_FIND_ROOT_PATH)
         if(NOT _OPENSSL_TARGET STREQUAL "VC-WIN64-ARM" AND NOT "no-asm" IN_LIST ARIA_OPENSSL_CONFIGURE_OPTIONS)
