@@ -51,6 +51,17 @@ and command-construction tests alone do not establish a new platform result.
 OpenSSL, curl and ngtcp2 discover linked libraries through their recorded
 artifact dependencies. Recipe builders never silently switch Clang to GCC.
 
+OpenSSL's default trust store is the system's `/etc/ssl` on Unix, not the private
+build prefix, so programs verify public certificates without `SSL_CERT_FILE`. The
+system's `openssl.cnf` is not loaded. Windows has no such directory; Mira reads the
+system root store there.
+
+`make_mira_config(**features)` returns Mira and its dependencies without Aria.
+Aria, Mira, JSON, OpenSSL, zlib, nghttp2, nghttp3 and ngtcp2 can be satisfied by
+[published packages](https://github.com/dqsjqian/ForgeDeps/blob/main/docs/PACKAGES.md)
+when the consumer's lock pins their index. Dependencies are Release builds even when the
+application is not; only an MSVC Debug application needs, and gets, Debug dependencies.
+
 <a id="guide-aria-sdk"></a>
 
 ## Installed Aria SDK

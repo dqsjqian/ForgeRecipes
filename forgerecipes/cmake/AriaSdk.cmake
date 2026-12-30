@@ -92,12 +92,15 @@ function(forgerecipes_sdk)
     string(JOIN ", " _package_arguments ${_package_literals})
     file(CONFIGURE OUTPUT "${_config}" CONTENT
         "from forgerecipes import make_sdk_config\nCONFIG = make_sdk_config(${_arguments}, aria_options=[${_option_arguments}], extra_packages=[${_package_arguments}])\n" @ONLY)
+    # Libraries are always built and published as Release, whatever the application
+    # uses. Only MSVC forbids linking them into a Debug program (_ITERATOR_DEBUG_LEVEL
+    # and the debug CRT must agree), so such a build keeps its own dependencies.
     set(_configuration "${SDK_CONFIGURATION}")
     if(NOT _configuration)
-        set(_configuration "${CMAKE_BUILD_TYPE}")
-    endif()
-    if(NOT _configuration)
         set(_configuration "Release")
+        if(MSVC AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+            set(_configuration "Debug")
+        endif()
     endif()
     set(_extra)
     if(SDK_OFFLINE OR ARIA_DEPENDENCIES_OFFLINE)
@@ -117,6 +120,7 @@ function(forgerecipes_sdk)
         CONFIGURATION "${_configuration}"
         ${_sources} PREFIXES _prefixes ${_extra})
     set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH}" PARENT_SCOPE)
+    set(CMAKE_FIND_ROOT_PATH "${CMAKE_FIND_ROOT_PATH}" PARENT_SCOPE)
     set(FORGEDEPS_ENVIRONMENT "${FORGEDEPS_ENVIRONMENT}" PARENT_SCOPE)
     if(SDK_PREFIXES)
         set(${SDK_PREFIXES} "${_prefixes}" PARENT_SCOPE)

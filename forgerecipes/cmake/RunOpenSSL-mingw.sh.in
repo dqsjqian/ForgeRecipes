@@ -19,9 +19,11 @@ mkdir -p "$root_dir/build/$configuration"
 # OpenSSL 4.1.0 writes apps/include/configuration.h even with no-apps; see RunOpenSSL.cmake.in.
 mkdir -p "$root_dir/build/$configuration/apps/include"
 cd "$root_dir/build/$configuration"
+# Runtime directories are Windows paths compiled into libcrypto, not MSYS paths.
+settings=(-j@ARIA_OPENSSL_JOBS@ 'OPENSSLDIR=@_OPENSSL_RUNTIME_DIR@' 'MODULESDIR=@_OPENSSL_MODULES_DIR@')
 case "$step" in
-  configure) exec "$perl" "$source_dir/Configure" "$@" "--prefix=$install_dir" --libdir=lib ;;
-  build) exec "$make" -j@ARIA_OPENSSL_JOBS@ build_libs ;;
-  install) exec "$make" -j@ARIA_OPENSSL_JOBS@ install_dev ;;
+  configure) exec "$perl" "$source_dir/Configure" "$@" "--prefix=$install_dir" --libdir=lib '--openssldir=@_OPENSSL_RUNTIME_DIR@' ;;
+  build) exec "$make" "${settings[@]}" build_libs ;;
+  install) exec "$make" "${settings[@]}" install_dev ;;
   *) exit 2 ;;
 esac

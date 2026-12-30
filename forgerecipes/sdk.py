@@ -48,8 +48,8 @@ def make_mira_recipe(*, tls=False, websocket=False, http2=False, http3=False, dn
         "MIRA_ENABLE_HTTP2": http2, "MIRA_ENABLE_HTTP3": http3, "MIRA_ENABLE_DNSSEC": dnssec}, required)
 
 
-def make_sdk_config(*, aria_options=(), extra_packages=(), **features):
-    """Return the complete shared Aria SDK graph for make_aria_recipe features."""
+def _graph(name, recipes, targets):
+    """Order the selected recipes after everything they require."""
     from pathlib import Path
     from forgedeps import ProjectConfig
     from . import get_recipe
@@ -57,6 +57,30 @@ def make_sdk_config(*, aria_options=(), extra_packages=(), **features):
     from .bindings import build_curl, build_ngtcp2
     from .openssl import build_openssl
     from .resolve import resolve_recipe
+    result, seen = [], set()
+    def visit(name):
+        if name in seen:
+            return
+        dependency = recipes.get(name) or get_recipe(name)
+        for required in dependency.requires:
+            visit(required)
+        seen.add(name)
+        result.append(dependency)
+    for target in targets:
+        visit(target)
+    return ProjectConfig(name=name, recipes=tuple(result),
+        builders={"openssl": build_openssl, "curl": build_curl, "ngtcp2": build_ngtcp2},
+        resolve_recipe=resolve_recipe, patches_dir=Path(__file__).with_name("patches"),
+        patch_versions=PATCH_VERSIONS, providers=PROVIDERS)
+
+
+def make_mira_config(*, extra_packages=(), **features):
+    """Return Mira and its dependencies for make_mira_recipe features."""
+    return _graph("mira-sdk", {"mira": make_mira_recipe(**features)}, ("mira", *extra_packages))
+
+
+def make_sdk_config(*, aria_options=(), extra_packages=(), **features):
+    """Return the complete shared Aria SDK graph for make_aria_recipe features."""
     selected = make_aria_recipe(**features)
     aria_options = tuple(aria_options)
     managed = {item[2:].partition('=')[0] for item in selected.options}
@@ -69,22 +93,7 @@ def make_sdk_config(*, aria_options=(), extra_packages=(), **features):
             raise ValueError(f'Invalid or recipe-managed definition in aria_options: {key!r}')
     selected = replace(selected, options=(*selected.options, *aria_options))
     recipes = {"aria": selected, "mira": make_mira_recipe(tls=features.get("tls", False))}
-    result, seen = [], set()
-    def visit(name):
-        if name in seen:
-            return
-        dependency = recipes.get(name) or get_recipe(name)
-        for required in dependency.requires:
-            visit(required)
-        seen.add(name)
-        result.append(dependency)
-    visit("aria")
-    for name in extra_packages:
-        visit(name)
-    return ProjectConfig(name="aria-sdk", recipes=tuple(result),
-        builders={"openssl": build_openssl, "curl": build_curl, "ngtcp2": build_ngtcp2},
-        resolve_recipe=resolve_recipe, patches_dir=Path(__file__).with_name("patches"),
-        patch_versions=PATCH_VERSIONS, providers=PROVIDERS)
+    return _graph("aria-sdk", recipes, ("aria", *extra_packages))
 
 
 def make_curl_recipe(*, cli=False, http2=False, http3=False):

@@ -13,7 +13,10 @@ import subprocess
 # Match the static libraries previously consumed by AriaRead and Mira. Building
 # build_libs/install_dev avoids linking optional legacy modules against another
 # toolchain's libcrypto; it does not silently substitute GCC for selected Clang.
-CONFIGURE_OPTIONS = ("no-shared", "no-tests", "no-winstore", "no-docs", "no-apps", "no-asm")
+# OPENSSLDIR names the system directory so that default trust works; its
+# openssl.cnf belongs to the system's own OpenSSL and must not configure ours.
+CONFIGURE_OPTIONS = ("no-shared", "no-tests", "no-winstore", "no-docs", "no-apps", "no-asm",
+                     "no-autoload-config")
 
 
 def _literal(value):

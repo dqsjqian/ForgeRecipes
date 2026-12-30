@@ -3,10 +3,10 @@
 The package contains build descriptions and license material, not vendor source.
 """
 
-__version__ = "0.1.12"
+__version__ = "0.2.0"
 
 from .inputs import recipe_input_files
-from .sdk import make_aria_recipe, make_mira_recipe, make_sdk_config, make_curl_recipe
+from .sdk import make_aria_recipe, make_mira_config, make_mira_recipe, make_sdk_config, make_curl_recipe
 
 
 def get_recipe(name):

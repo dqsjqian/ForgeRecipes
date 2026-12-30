@@ -257,6 +257,21 @@ if(DEFINED ARIA_OPENSSL_CONFIGURE_OPTIONS)
 else()
     set(_OPENSSL_CONFIGURE_ARGS "${_OPENSSL_TARGET}" no-shared no-module no-tests no-apps no-docs no-comp no-dtls no-engine no-legacy ${_OPENSSL_EXTRA_ARGS})
 endif()
+# The install prefix is a private build slot, but libcrypto also compiles in two
+# runtime directories that default to it: OPENSSLDIR (the default trust store and
+# openssl.cnf) and MODULESDIR (loadable providers). A slot has neither, so every
+# peer certificate failed verification, and the builder's private path ended up
+# in each program. Name the administrator-owned system directories instead.
+if(WIN32)
+    set(_OPENSSL_RUNTIME_PREFIX "C:/Program Files/OpenSSL")
+    set(_OPENSSL_RUNTIME_DIR "C:/Program Files/Common Files/SSL")
+    set(_OPENSSL_MODULES_DIR "${_OPENSSL_RUNTIME_PREFIX}/lib/ossl-modules")
+else()
+    # macOS, Alpine and Fedora ship /etc/ssl/cert.pem; Debian, Ubuntu, Arch and
+    # openSUSE ship the hashed /etc/ssl/certs directory. OpenSSL reads both.
+    set(_OPENSSL_RUNTIME_DIR "/etc/ssl")
+    set(_OPENSSL_MODULES_DIR "${_OPENSSL_RUNTIME_DIR}/ossl-modules")
+endif()
 file(MAKE_DIRECTORY "${_OPENSSL_ROOT}")
 configure_file("${CMAKE_CURRENT_LIST_DIR}/RunOpenSSL.cmake.in" "${_OPENSSL_ROOT}/run.cmake" @ONLY)
 if(_OPENSSL_BASH)

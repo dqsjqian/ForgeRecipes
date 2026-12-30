@@ -8,7 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from forgedeps import deps_build as deps
-from forgerecipes import catalog, hooks, providers, recipe_input_files, get_recipe, make_sdk_config, make_curl_recipe
+from forgerecipes import (catalog, hooks, providers, recipe_input_files, get_recipe, make_sdk_config,
+                          make_curl_recipe, make_mira_config)
 from forgerecipes.configuration import make_config
 from forgerecipes.resolve import resolve_recipe
 
@@ -41,6 +42,30 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(selected['openssl'], get_recipe('openssl'))
         with self.assertRaisesRegex(ValueError, 'TLS requires'):
             make_sdk_config(tls=True)
+
+    def test_published_libraries_match_across_feature_subsets(self):
+        from forgedeps.packages import contract_mismatch, portable_contract
+        def contracts(config):
+            result = {}
+            for recipe in config.recipes:
+                locked = replace(recipe, version='1', revision='a' * 40)
+                result[recipe.name] = portable_contract(locked, result)
+            return result
+        qt = ['-DQt6_DIR=/ci/Qt', '-DARIA_SDK_QT_VERSION=6.12.1', '-DARIA_SDK_QT_IDENTITY=ci']
+        full = contracts(make_sdk_config(http=True, tls=True, qt=True, i18n=True, app=True, shared=False, aria_options=qt))
+        mira = contracts(make_mira_config(tls=True, websocket=True, http2=True, http3=True, dnssec=True))
+        self.assertEqual(set(mira), {'openssl', 'zlib', 'nghttp2', 'nghttp3', 'ngtcp2', 'mira'})
+        self.assertEqual({name for name, item in {**full, **mira}.items() if item['language'] == 'CXX'}, {'aria', 'mira', 'json'})
+        local = ['-DQt6_DIR=/opt/Qt', '-DARIA_SDK_QT_VERSION=6.13.0', '-DARIA_SDK_QT_IDENTITY=local']
+        desktop = contracts(make_sdk_config(qt=True, i18n=True, app=True, shared=False, aria_options=local))
+        self.assertEqual(contract_mismatch(full['aria'], desktop['aria']), '')
+        self.assertEqual(contract_mismatch(mira['mira'], contracts(make_mira_config(tls=True))['mira']), '')
+        self.assertEqual(contract_mismatch(mira['openssl'], full['openssl']), '')
+        plain_http = contracts(make_sdk_config(http=True, shared=False))
+        self.assertRegex(contract_mismatch(full['aria'], plain_http['aria']), 'ARIA_HTTP_ENABLE_TLS=ON, not OFF')
+        shared = contracts(make_sdk_config())
+        self.assertRegex(contract_mismatch(full['aria'], shared['aria']), 'ARIA_BUILD_SHARED')
+        self.assertIsNone(get_recipe('curl').portable)
 
     def test_sdk_can_select_an_explicit_additional_library(self):
         deps = make_sdk_config(extra_packages=('json',), shared=False).recipes

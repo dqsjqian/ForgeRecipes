@@ -50,4 +50,6 @@ def recipe_input_files(name):
 
 def with_inputs(dependency):
     """Attach the same external files to the legacy ProjectConfig recipe."""
-    return replace(dependency, builder_inputs=tuple(recipe_input_files(dependency.name).values()))
+    from .portable import portable
+    return replace(dependency, builder_inputs=tuple(recipe_input_files(dependency.name).values()),
+                   portable=portable(dependency.name))

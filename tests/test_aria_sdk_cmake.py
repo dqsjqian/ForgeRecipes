@@ -18,6 +18,7 @@ function(forgedeps_environment)
         message(FATAL_ERROR "rejected: missing=[${DEP_KEYWORDS_MISSING_VALUES}] unparsed=[${DEP_UNPARSED_ARGUMENTS}]")
     endif()
     message(STATUS "received sources=[${DEP_SOURCE_OVERRIDES}] only=[${DEP_ONLY}]")
+    message(STATUS "configuration=[${DEP_CONFIGURATION}]")
     file(READ "${DEP_PROJECT_CONFIG}" _generated_config)
     message(STATUS "generated config=[${_generated_config}]")
     set(${DEP_PREFIXES} "" PARENT_SCOPE)
@@ -27,7 +28,7 @@ endfunction()
 
 @unittest.skipUnless(shutil.which("cmake"), "cmake is required")
 class AriaSdkArgumentTests(unittest.TestCase):
-    def run_sdk(self, arguments, *, environment_python=False):
+    def run_sdk(self, arguments, *, environment_python=False, settings=""):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
         (root / "stub").mkdir()
@@ -41,7 +42,7 @@ class AriaSdkArgumentTests(unittest.TestCase):
         selector = ('set(Python3_EXECUTABLE "missing-python")\n' if environment_python else
                     f'set(ForgeDeps_PYTHON_EXECUTABLE [=[{sys.executable}]=])\n')
         driver.write_text(
-            selector +
+            selector + settings + '\n'
             f'include("{SDK.as_posix()}")\n'
             f'forgerecipes_sdk(FILE deps.json HTTP ON TLS OFF QT OFF JNI OFF APPKIT OFF UIKIT OFF '
             f'SHARED OFF {arguments})\n',
@@ -71,6 +72,14 @@ class AriaSdkArgumentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("received sources=[aria=/src/aria] only=[aria,mira]",
                       result.stdout + result.stderr)
+
+    def test_libraries_are_release_unless_msvc_cannot_link_them(self):
+        for settings, expected in (("", "Release"), ("set(CMAKE_BUILD_TYPE Debug)", "Release"),
+                                   ("set(CMAKE_BUILD_TYPE RelWithDebInfo)", "Release"),
+                                   ("set(CMAKE_BUILD_TYPE Debug)\nset(MSVC ON)", "Debug")):
+            with self.subTest(settings=settings):
+                result = self.run_sdk("", settings=settings)
+                self.assertIn(f"configuration=[{expected}]", result.stdout, result.stderr)
 
     def test_optional_layers_reach_the_recipe_configuration(self):
         result = self.run_sdk("I18N ON APP ON")

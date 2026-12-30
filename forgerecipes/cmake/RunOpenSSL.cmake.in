@@ -46,7 +46,14 @@ if(NOT "@_OPENSSL_BASH@" STREQUAL "")
     execute_process(COMMAND "@_OPENSSL_BASH@" "@_OPENSSL_ROOT@/run-mingw.sh" "${STEP}" "${CONFIG}" ${_args}
         RESULT_VARIABLE _result COMMAND_ECHO STDOUT)
 elseif(STEP STREQUAL "configure")
-    execute_process(COMMAND "@ARIA_OPENSSL_PERL@" "@OPENSSL_SOURCE_DIR@/Configure" ${_args} "--prefix=${_install}" --libdir=lib
+    set(_prefix "${_install}")
+    if("@MSVC@")
+        # The nmake template derives MODULESDIR from the prefix while configuring.
+        # Configure the system prefix and stage the installation with DESTDIR.
+        set(_prefix "@_OPENSSL_RUNTIME_PREFIX@")
+    endif()
+    execute_process(COMMAND "@ARIA_OPENSSL_PERL@" "@OPENSSL_SOURCE_DIR@/Configure" ${_args}
+            "--prefix=${_prefix}" --libdir=lib "--openssldir=@_OPENSSL_RUNTIME_DIR@"
         WORKING_DIRECTORY "${_build}" RESULT_VARIABLE _result COMMAND_ECHO STDOUT)
 elseif(STEP STREQUAL "build" OR STEP STREQUAL "install")
     if(STEP STREQUAL "build")
@@ -54,12 +61,28 @@ elseif(STEP STREQUAL "build" OR STEP STREQUAL "install")
     else()
         set(_target install_dev)
     endif()
-    set(_jobs "")
-    if(NOT "@MSVC@")
-        set(_jobs "-j@ARIA_OPENSSL_JOBS@")
+    set(_stage "@_OPENSSL_ROOT@/stage/${CONFIG}")
+    if("@MSVC@")
+        set(_settings)
+        if(STEP STREQUAL "install")
+            file(REMOVE_RECURSE "${_stage}")
+            file(TO_NATIVE_PATH "${_stage}" _native_stage)
+            set(_settings "DESTDIR=${_native_stage}")
+        endif()
+    else()
+        set(_settings "-j@ARIA_OPENSSL_JOBS@" "OPENSSLDIR=@_OPENSSL_RUNTIME_DIR@" "MODULESDIR=@_OPENSSL_MODULES_DIR@")
     endif()
-    execute_process(COMMAND "@ARIA_OPENSSL_MAKE@" ${_jobs} "${_target}"
+    execute_process(COMMAND "@ARIA_OPENSSL_MAKE@" ${_settings} "${_target}"
         WORKING_DIRECTORY "${_build}" RESULT_VARIABLE _result COMMAND_ECHO STDOUT)
+    if("@MSVC@" AND STEP STREQUAL "install" AND _result EQUAL 0)
+        # DESTDIR drops the drive letter of the configured prefix.
+        string(REGEX REPLACE "^[A-Za-z]:" "" _relative "@_OPENSSL_RUNTIME_PREFIX@")
+        if(NOT IS_DIRECTORY "${_stage}${_relative}/lib")
+            message(FATAL_ERROR "OpenSSL did not install into the staging directory: ${_stage}${_relative}")
+        endif()
+        file(COPY "${_stage}${_relative}/" DESTINATION "${_install}")
+        file(REMOVE_RECURSE "${_stage}")
+    endif()
 else()
     message(FATAL_ERROR "Unknown OpenSSL step: ${STEP}")
 endif()
