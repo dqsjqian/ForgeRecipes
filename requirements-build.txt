@@ -1,1 +1,1 @@
-forgedeps @ git+https://github.com/dqsjqian/ForgeDeps.git@work/packages
+forgedeps @ git+https://github.com/dqsjqian/ForgeDeps.git@a8ad4649a7cea289d22e048b14261e941284f967
