@@ -1,1 +1,1 @@
-forgedeps @ git+https://github.com/dqsjqian/ForgeDeps.git@2d2a82d8fd543ffe420d35257836e05428221324
+forgedeps @ git+https://github.com/dqsjqian/ForgeDeps.git@v0.5.0
