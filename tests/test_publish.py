@@ -23,6 +23,7 @@ class PublishTests(unittest.TestCase):
                 mira = {item.name: item for item in publish.package_config("mira", target).recipes}
                 self.assertEqual(set(mira), {"openssl", "zlib", "nghttp2", "nghttp3", "ngtcp2", "mira"})
                 aria = {item.name: item for item in publish.package_config("aria", target, qt=self.root / "Qt").recipes}
+                self.assertLessEqual(set(publish.LIBRARIES["aria"]["only"]), set(aria))
                 self.assertIn("-DARIA_BUILD_SHARED=OFF", aria["aria"].options)
                 for layer in ("I18N", "APP"):
                     self.assertIn(f"-DARIA_BUILD_{layer}=ON", aria["aria"].options)

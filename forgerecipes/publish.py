@@ -62,10 +62,10 @@ def package_config(library, target, *, qt=None):
     """Select every feature the target supports; consumers may use any subset."""
     if library == "mira":
         return make_mira_config(tls=True, websocket=True, http2=True, http3=True, dnssec=True)
-    if target == "android":
-        return make_sdk_config(jni=True, i18n=True, app=True, shared=False)
     if target in _MOBILE:
-        return make_sdk_config(uikit=True, i18n=True, app=True, shared=False)
+        # Applications use JSON directly, although nothing requires it without HTTP.
+        return make_sdk_config(jni=target == "android", uikit=target != "android", i18n=True, app=True,
+                               shared=False, extra_packages=("json",))
     if qt is None:
         raise ValueError("Desktop Aria packages need --qt")
     return make_sdk_config(http=True, tls=True, qt=True, appkit=target == "macos", i18n=True, app=True,

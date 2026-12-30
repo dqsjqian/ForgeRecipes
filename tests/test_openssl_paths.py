@@ -55,6 +55,7 @@ class OpenSSLRunScriptPathTests(unittest.TestCase):
                     encoding="utf-8")
                 subprocess.run(["cmake", "-P", str(driver)], check=True, capture_output=True)
                 script = (root / "run.cmake").read_text(encoding="utf-8")
+                self.assertIn("SOURCE_DATE_EPOCH", script)
                 self.assertIn(f'"--openssldir={directory}"', script)
                 self.assertIn(f'"OPENSSLDIR={directory}" "MODULESDIR={modules}"', script)
         self.assertIn("no-autoload-config", openssl.CONFIGURE_OPTIONS)
