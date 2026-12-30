@@ -58,9 +58,9 @@ RECIPES: tuple[Dependency, ...] = (
         artifacts=("lib/libnghttp3.a", "include/nghttp3/nghttp3.h"),
     ),
     Dependency(
-        name="ngtcp2", version="1.26.0",
-        url="https://github.com/ngtcp2/ngtcp2/releases/download/v1.26.0/ngtcp2-1.26.0.tar.xz",
-        sha256="7804aa0fa1c39942ba322a90805824c37231f7675b08d0c3cc4332858a7b085e",
+        name="ngtcp2", version="1.27.1",
+        url="https://github.com/ngtcp2/ngtcp2/releases/download/v1.27.1/ngtcp2-1.27.1.tar.xz",
+        sha256="efca0b48921a3228f09d902680779654e3b0f96d8bd171f3d38107936d6067b4",
         license="MIT", license_files=("COPYING",), root="", kind="cmake",
         options=(
             "-DENABLE_SHARED_LIB=OFF", "-DENABLE_STATIC_LIB=ON",
